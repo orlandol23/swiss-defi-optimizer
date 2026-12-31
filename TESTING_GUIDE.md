@@ -25,9 +25,11 @@ Coverage was last measured on 2026-09-11, at `329a2d7`: 75.19% of statements, 72
 
 ## The preview
 
+Needs Node.js 22.22 or newer.
+
 ```bash
 cd web
-npm install
+npm ci
 npm test             # 11 passing
 npm run dev
 ```
@@ -51,6 +53,7 @@ public network: see M5 in [`docs/AUDIT-2026-09.md`](docs/AUDIT-2026-09.md).
 |---|---|
 | Compile, tests and size, on Node 18 and 20 | any of them fails |
 | TypeScript | there is a type error |
+| Preview: types, tests, build and `npm audit`, on Node 22 | any of them fails |
 | Slither | there is a finding of medium severity or above |
 | `npm audit --omit=dev` | a runtime dependency has a high advisory |
 | Coverage | never, it only reports on the pull request |

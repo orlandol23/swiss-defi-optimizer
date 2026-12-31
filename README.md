@@ -96,8 +96,8 @@ npm run deploy:sepolia     # Sepolia testnet (requires .env)
 ### Preview
 
 ```bash
-cd web
-npm install
+cd web               # needs Node.js 22.22 or newer
+npm ci
 npm run dev          # the static page
 npm test             # 11 tests: it never invents a number it does not have
 ```
