@@ -91,6 +91,40 @@ jobs:
     - name: Run TypeScript checks
       run: npx tsc --noEmit
 
+  # The preview has its own lockfile and needs a newer Node than the contracts.
+  web:
+    name: Web Preview
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: web/package-lock.json
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run TypeScript checks
+      run: npm run typecheck
+
+    - name: Run tests
+      run: npm test
+
+    - name: Build
+      run: npm run build
+
+    - name: npm audit
+      run: npm audit --audit-level=high
+
   security:
     name: Security Analysis
     runs-on: ubuntu-latest
