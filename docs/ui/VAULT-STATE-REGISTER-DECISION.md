@@ -1,5 +1,7 @@
 # Swiss DeFi Optimizer — Vault State Register
 
+> Decision record, in Portuguese, written before the preview in `web/` existed. Where it says there is no web interface, read "there was none then".
+
 ## 1. Estado atual do projeto
 
 O repositório atual contém contratos Solidity, testes Hardhat, scripts de deployment e documentação operacional. Ele não contém uma interface web funcional, não contém wallet integration e não apresenta deployment público verificado ou integração com protocolos externos.

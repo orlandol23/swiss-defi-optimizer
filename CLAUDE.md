@@ -29,9 +29,11 @@ bundle in this repository, so there is no product-content exception.
 
 ## Scope
 
-Smart contracts only — Hardhat + TypeScript. There is no frontend, no wallet
-integration and no integration with external yield protocols. Keep the README
-honest about that; do not describe unbuilt work as if it exists.
+Closed in December 2026: no new features. The repository is a study of an
+ERC-4626 vault (Hardhat + TypeScript) plus `web/`, a static preview that reads
+a committed fixture and is hosted on Vercel. There is no wallet, no RPC, no
+contract deployment and no integration with external yield protocols. Keep the
+README's table of what is real and what is simulated in step with the code.
 
 ## Commands
 

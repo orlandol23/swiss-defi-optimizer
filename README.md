@@ -1,51 +1,48 @@
 # Swiss DeFi Yield Optimizer 🇨🇭
 
-> A Solidity DeFi vault (ERC-4626) with a *compliance* module inspired by Swiss tax rules and currency conversion through Chainlink oracles. **A smart contract project** (Hardhat + TypeScript) — there is no frontend.
+> An ERC-4626 vault in Solidity, written as a study: the accounting is real and tested, the yield is not. Hardhat + TypeScript, with a static React preview of the vault's state.
 
 [![CI](https://github.com/orlandol23/swiss-defi-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/orlandol23/swiss-defi-optimizer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Solidity](https://img.shields.io/badge/Solidity-^0.8.20-blue)](https://soliditylang.org/)
 [![Hardhat](https://img.shields.io/badge/Built%20with-Hardhat-yellow)](https://hardhat.org/)
 
-## Overview
+> **Closed, December 2026.** The name promises more than the code does: nothing here optimises a
+> yield, and nothing here is Swiss compliance. It is kept for the vault, its tests and the bugs
+> they pinned. No contract is deployed, nothing is audited, and it is not for real funds.
 
-A tokenized **ERC-4626** vault that accepts USDC and can allocate funds to an external strategy
-(through the `IStrategy` interface), alongside a compliance and price conversion module.
-The project focuses on the **contract code and its tests**, as a DeFi/Solidity study piece.
+## What is real and what is simulated
 
-- **Smart contracts:** ERC-4626 vault with `ReentrancyGuard`, `Ownable` and `SafeERC20`.
-- **Oracles:** Chainlink Price Feeds for CHF/USD conversion.
-- **Compliance:** *mock* module simulating Swiss taxation (income/wealth) and KYC/AML checks.
-- **Tooling:** Hardhat + TypeScript + TypeChain + ethers v6 (in scripts and tests only).
-
-> ⚠️ Scope: this repository contains **the contracts only**. There is no frontend, no wallet
-> integration and no integration with external protocols (Aave/Compound/Curve) — see "Possible future work".
+| Part | State | What that means |
+|---|---|---|
+| `Vault.sol` deposits, withdrawals, shares, limits | **Real** | An ERC-4626 vault over a 6-decimal asset, on OpenZeppelin 5.4. The [conformance rules](docs/ERC4626-CONFORMANCE.md) came from two real bugs, and tests hold them |
+| Reentrancy protection | **Real** | `ReenteringStrategy` performs the attack, so the test fails without the guard |
+| Moving funds to a strategy and back | **Real, trusting** | The vault checks what it receives, but assumes the rest is still there. A strategy that loses money makes every share price too high |
+| `harvest()` | **Placeholder** | Records a timestamp and reports zero profit. No yield exists anywhere in this repository |
+| `SwissCompliance.sol` | **Simulated** | Example tax bands and an allowlist. The vault never calls it. Not tax advice, not KYC, and no relation to FINMA |
+| `PriceConverter.sol` | **Real code, test feeds** | Reads a Chainlink-style CHF/USD feed. Only `SwissCompliance` uses it, only against mocks here |
+| [`web/`](https://swiss-defi-optimizer.vercel.app) | **Static preview** | One page, hosted on Vercel, that shows what is known and marks the rest as not verified. No wallet, no RPC, no transaction |
+| Strategies, live protocols, contract deployment | **Do not exist** | `IStrategy` is an interface, `deployments/` is empty |
 
 ## Contracts
 
 - **`Vault.sol`** — ERC-4626 vault over USDC, with strategy management and *emergency shutdown*.
 - **`SwissCompliance.sol`** — *mock* module of Swiss tax rules (demonstration). **Standalone: the vault does not call it.**
-- **`PriceConverter.sol`** — Chainlink integration library for multi-currency conversion.
+- **`PriceConverter.sol`** — CHF/USD conversion through a Chainlink-style feed.
 - **`interfaces/IStrategy.sol`**, **`interfaces/AggregatorV3Interface.sol`** — interfaces.
-- **`mocks/MockUSDC.sol`** — test ERC-20.
+- **`mocks/`** — a test ERC-20, a test price feed, a harness for the library and the strategy that attacks the vault.
 
 ## Architecture
 
+Two contracts that do not know about each other:
+
 ```
-┌─────────────────────────────────────────────────────────┐
-│                   Smart Contracts Layer                  │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │
-│  │ Vault.sol    │◄─┤ Swiss        │  │ PriceConverter│  │
-│  │ (ERC-4626)   │  │ Compliance   │  │ (library)     │  │
-│  └──────┬───────┘  └──────────────┘  └──────┬───────┘   │
-│         │ IStrategy                          │           │
-│         ▼                                    ▼           │
-│  ┌──────────────┐                    ┌──────────────┐   │
-│  │ Strategy     │                    │ Chainlink    │   │
-│  │ (interface)  │                    │ Oracles      │   │
-│  └──────────────┘                    └──────────────┘   │
-└─────────────────────────────────────────────────────────┘
+Vault.sol (ERC-4626) ──► IStrategy (interface, no implementation outside mocks)
+
+SwissCompliance.sol (mock) ──► PriceConverter.sol ──► AggregatorV3Interface (a price feed)
 ```
+
+`web/` reads neither. It renders a fixture committed in `web/src/data/`.
 
 ## Compliance (mock)
 
@@ -54,8 +51,8 @@ The project focuses on the **contract code and its tests**, as a DeFi/Solidity s
 - **Reporting:** multi-currency CHF/USD conversion via Chainlink
 - **KYC/AML:** simulated checks
 
-> ⚠️ This module is a **simplified mock** for demonstration purposes. It does not constitute tax
-> advice. Consult a professional for real compliance.
+> ⚠️ This module is a **simplified mock** for demonstration purposes. It is not tax advice, and it is
+> not a FINMA approval, licence or endorsement.
 
 > ⚠️ **Not wired into the vault.** `SwissCompliance` is a standalone contract. `Vault.sol` never
 > calls it, and no deposit or withdrawal is gated on compliance — the deploy script simply deploys
@@ -96,16 +93,20 @@ npm run deploy:localhost   # local Hardhat network
 npm run deploy:sepolia     # Sepolia testnet (requires .env)
 ```
 
+### Preview
+
+```bash
+cd web
+npm install
+npm run dev          # the static page
+npm test             # 11 tests: it never invents a number it does not have
+```
+
 ## Testing
 
-Unit tests (`test/unit/Vault.test.ts`) covering the vault lifecycle:
-
-- Deployment and initialization (name, symbol, asset, owner)
-- Deposits and withdrawals/redemptions (ERC-4626)
-- Strategy management (allocation/withdrawal)
-- Access control (`Ownable`)
-- Emergency shutdown
-- Edge cases and error validation
+88 Hardhat tests: the vault's lifecycle, ERC-4626 conformance, access control, shutdown and
+reentrancy, plus the price library and the compliance mock. How to run them, and the measured
+coverage: [`TESTING_GUIDE.md`](TESTING_GUIDE.md).
 
 ## Security
 
@@ -118,11 +119,6 @@ Mechanisms actually implemented in the contracts:
 
 > ⚠️ **Not audited.** Portfolio/demonstration project. Do not use with real funds.
 
-## Gas
-
-Techniques applied: `constant`/`immutable` for fixed values, storage packing,
-`external` visibility where possible and caching storage reads in memory.
-
 ## Project Structure
 
 ```
@@ -132,25 +128,27 @@ swiss-defi-optimizer/
 │   ├── compliance/        # SwissCompliance.sol (mock)
 │   ├── libraries/         # PriceConverter.sol (Chainlink)
 │   ├── interfaces/        # IStrategy, AggregatorV3Interface
-│   └── mocks/             # MockUSDC.sol
+│   └── mocks/             # test token, test feed, attacking strategy
 ├── test/
-│   └── unit/              # Vault.test.ts
+│   └── unit/              # Vault.test.ts, SwissCompliance.test.ts
+├── web/                   # static preview (React + Vite), no chain access
 ├── scripts/
 │   ├── deploy.ts          # deployment script
 │   └── verify.ts          # Etherscan verification
 ├── deployments/           # deployment addresses (empty — nothing deployed yet)
 └── docs/
     ├── ERC4626-CONFORMANCE.md   # the standard's rules, the two bugs, the tests that pin them
+    ├── AUDIT-2026-09.md         # 16 findings from a self-review, with the status of each
+    ├── ui/                      # the decision behind the preview, and screenshots
     └── proposals/               # archived product proposals — NOT descriptions of this repo
 ```
 
 Documentation worth reading, in order: this README for scope,
-[`TESTING_GUIDE.md`](TESTING_GUIDE.md) for the suite, and
-[`docs/ERC4626-CONFORMANCE.md`](docs/ERC4626-CONFORMANCE.md) for the
-standard-conformance rules the vault has to hold to.
+[`docs/ERC4626-CONFORMANCE.md`](docs/ERC4626-CONFORMANCE.md) for the rules the vault
+has to hold to, and [`docs/AUDIT-2026-09.md`](docs/AUDIT-2026-09.md) for what is still wrong.
 
-`docs/proposals/` holds an earlier product vision (a multi-chain frontend
-dashboard) that was never built and is **not** the scope of this repository.
+`docs/proposals/` holds an earlier product vision (a multi-chain dashboard with wallets)
+that was never built and is **not** the scope of this repository.
 It is kept for history, in a folder named so it cannot be mistaken for
 documentation of the code.
 
@@ -158,6 +156,11 @@ documentation of the code.
 
 Things the contracts do today that the names alone do not tell you.
 
+- **The owner can take everything.** `setStrategy` and `allocateToStrategy` move 100% of the assets
+  to any contract the owner picks, in two transactions, with no delay. `totalAssets()` keeps
+  reporting the old value afterwards.
+- **A strategy that stops answering cannot be replaced.** `setStrategy` drains the old one first, so
+  if that call reverts, so does the switch.
 - **`harvest()` is a placeholder.** It enforces the one-hour delay, updates
   `lastHarvest` and emits `Harvest(0, ...)`. It never calls the strategy —
   `IStrategy` declares only `withdraw` — moves no assets and realises no yield.
@@ -178,12 +181,16 @@ Things the contracts do today that the names alone do not tell you.
   it changes share maths for every depositor, so it is left as an open decision
   rather than made quietly.
 
-## Possible future work (not implemented)
+## If it were ever reopened
 
-- Frontend (wallet + dashboard) — **does not exist in this repository**
-- Integration with real yield protocols (Aave/Compound/Curve)
-- Dedicated integration and security tests
-- Testnet deployment with a verified address on Etherscan
+None of this is planned. In order, because each step is worthless without the one before:
+
+1. Read the strategy's real balance back and account for a loss.
+2. Bound `maxWithdraw` and `maxRedeem` by what the vault can actually deliver.
+3. Invariant tests: no random sequence of calls may break the share accounting.
+4. Two-step ownership and a way to detach a dead strategy.
+
+Until all four exist, a testnet deployment would prove nothing.
 
 ## License
 
